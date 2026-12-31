@@ -6,11 +6,12 @@
 ### A clean, emoji-free status line for Claude Code.
 
 Your 5-hour and weekly usage limits, reset times, model, effort level,<br>
-context tokens and git branch, spaced out and in a few quiet colours.<br>
+context tokens, git branch and git worktree, spaced out and in a few quiet colours.<br>
 **One paste to install. One paste to undo.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-![Platform: Linux](https://img.shields.io/badge/platform-Linux-333?logo=linux&logoColor=white)
+[![tests](https://github.com/bharathselvas/claude-statusbar-quiet/actions/workflows/test.yml/badge.svg)](https://github.com/bharathselvas/claude-statusbar-quiet/actions/workflows/test.yml)
+![Platform: Linux, macOS, Windows](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-333)
 ![Shell: bash](https://img.shields.io/badge/shell-bash-4eaa25?logo=gnubash&logoColor=white)
 ![Tested with claude-statusbar 3.57.1](https://img.shields.io/badge/claude--statusbar-3.57.1-d97757)
 
@@ -26,8 +27,8 @@ context tokens and git branch, spaced out and in a few quiet colours.<br>
 > **郭立 (Guo Li, [leeguooooo](https://github.com/leeguooooo))**. This repo only changes how its output looks,
 > and needs it installed. It is not endorsed by the author. If you find this useful, please star the original.
 
-**Jump to:** [Three looks](#three-looks) · [Install](#install) · [Before and after](#before-and-after) ·
-[What it shows](#what-it-shows) · [Undo](#undo) · [FAQ](#faq)
+**Jump to:** [Three looks](#three-looks) · [Worktrees](#git-worktrees) · [Install](#install) · [Commands](#commands) ·
+[Before and after](#before-and-after) · [What it shows](#what-it-shows) · [Undo](#undo) · [FAQ](#faq)
 
 ## Three looks
 
@@ -46,6 +47,17 @@ the bar in Claude Code shows this one.
 
 <img src="docs/screenshots/aurora-thin.png" alt="Aurora look with thin line bars" width="900">
 
+## Git worktrees
+
+The bar works with [git worktrees](https://git-scm.com/docs/git-worktree), extra working folders for the same
+repository. In your main folder it adds nothing. In a linked worktree it says so, so you do not commit in the
+wrong place.
+
+```text
+⤷ demo-app  ⑂ main                     your main folder
+⤷ demo-app (worktree)  ⑂ fix-login     a linked worktree
+```
+
 ## Install
 
 Pick one of the two.
@@ -57,9 +69,9 @@ Paste this into Claude Code:
 ```text
 Install claude-statusbar-quiet for me.
 1. Download the installer, read it, and tell me briefly what it will change:
-   https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main/install.sh
+   https://github.com/bharathselvas/claude-statusbar-quiet/releases/latest/download/install.sh
 2. When I say yes, run it with bash. If something is missing, give me the exact
-   command to install it.
+   command to install it. On Windows, run it in Git Bash.
 3. Check that ~/.claude/settings.json is still valid JSON and its statusLine runs
    claude_statusbar_quiet.sh.
 ```
@@ -69,13 +81,85 @@ Install claude-statusbar-quiet for me.
 Paste this into a terminal and press Enter:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main/install.sh | bash
+curl -fsSL https://github.com/bharathselvas/claude-statusbar-quiet/releases/latest/download/install.sh | bash
 ```
 
 The bar appears in Claude Code within a few seconds. If it does not, restart Claude Code.
 
-**You need** Linux, `bash`, `curl` and [`jq`](https://jqlang.org). If claude-statusbar is not installed yet, the
-installer gets it with `uv`, `pipx` or `python3`, whichever you have. macOS is untested.
+**You need** `bash`, `curl` and [`jq`](https://jqlang.org). If claude-statusbar is not installed yet, the
+installer gets it with `uv`, `pipx` or `python3`, whichever you have (on Windows, `uv` or `pipx`).
+
+Installing, drawing the bar and undo are tested on Linux, macOS and Windows. A live Claude Code window has only
+been checked on Linux.
+
+### Windows
+
+Claude Code runs the bar through Git Bash, which comes with Git for Windows. Get the three things it needs:
+
+```powershell
+winget install Git.Git
+winget install jqlang.jq
+winget install astral-sh.uv
+```
+
+Then open a **new** window, so they are found. In Git Bash, paste the command from Option 2. Or, in PowerShell:
+
+```powershell
+& "C:\Program Files\Git\bin\bash.exe" -lc "curl -fsSL https://github.com/bharathselvas/claude-statusbar-quiet/releases/latest/download/install.sh | bash"
+```
+
+### macOS
+
+Get GNU sed first, then use either option above. Without it you see claude-statusbar's normal bar.
+
+```bash
+brew install gnu-sed jq
+```
+
+## Commands
+
+`cs` is claude-statusbar's own command. If another program on your computer is also called `cs`, type
+`claude-statusbar` instead.
+
+**Change the look**
+
+| To get | Run |
+| --- | --- |
+| A menu to pick from | `cs theme` |
+| Classic | `cs config set style classic` |
+| Aurora blocks | `cs config set style aurora && cs config set bar_glyph block` |
+| Aurora thin | `cs config set style aurora && cs config set bar_glyph thin` |
+
+**Show more** (off until you turn it on; use `false` to turn it off again)
+
+| Shows | Run |
+| --- | --- |
+| Cost of this session, `$ 1.23` | `cs config set show_cost true` |
+| Time spent in this session, `12m` | `cs config set show_duration true` |
+| Commits ahead and behind, `↑2↓1` | `cs config set show_ahead_behind true` |
+
+**Warning colours.** A bar turns redder at 70% and red at 90%. Change the two levels with
+`cs config set warning_threshold 70` and `cs config set critical_threshold 90`. The first has to stay below the
+second.
+
+**Check on things**
+
+| To see | Run |
+| --- | --- |
+| Why the bar is missing or wrong | `cs doctor` |
+| Your settings | `cs config show` |
+| The looks the tool has | `cs styles` |
+| A preview of the tool's own looks (not this one) | `cs preview` |
+| The version | `cs --version` |
+
+**Inside Claude Code.** Run `cs install-commands` once, and you get `/statusbar`, `/statusbar-style`,
+`/statusbar-preview` and `/statusbar-doctor`.
+
+**Update.** Run the install command again. It keeps your look and warning levels.
+
+> [!WARNING]
+> `cs config reset` and `/statusbar-reset` erase this look's settings; run the install command again to get them
+> back. `cs upgrade` fetches a newer claude-statusbar, which may change its output and break parts of the look.
 
 ## Before and after
 
@@ -87,7 +171,9 @@ With claude-statusbar-quiet:
 
 <img src="docs/screenshots/classic.png" alt="The same data in the quiet look" width="900">
 
-- Removes emoji, the holiday usage notice and the worktree note on the main checkout.
+- Removes emoji and the holiday usage notice.
+- Says `(worktree)` after the folder only when you are in a linked git worktree.
+- Marks the branch with `⑂`.
 - Removes the dot that marks uncommitted changes. The ahead and behind arrows stay.
 - Turns off some extras: the usage forecast, cache countdown, version number, per-model limits and to-do count.
 - Adds space, and uses `│` between parts.
@@ -103,13 +189,14 @@ With claude-statusbar-quiet:
 | `7d` | `18%  4d 08h` | The same for your weekly limit |
 | Model | `Sonnet 5.6 · high` | The model and its effort level |
 | Context | `20.8k / 1.0M` | Token usage out of the context window |
-| Project | `demo-app  ⎇ main` | Folder and git branch |
+| Project | `demo-app  ⑂ main` | Folder and git branch |
+| Worktree | `demo-app (worktree)` | You are in a second working folder of the repository, not the main one |
 | Lines | `+6 -1` | Lines added and removed in this session |
 
 ## Undo
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main/install.sh | bash -s -- --uninstall
+curl -fsSL https://github.com/bharathselvas/claude-statusbar-quiet/releases/latest/download/install.sh | bash -s -- --uninstall
 ```
 
 It puts back your old status line and the claude-statusbar settings you had. claude-statusbar itself stays
@@ -135,9 +222,18 @@ What was there before is saved in `~/.claude/claude-statusbar-quiet-backup/`.
 </details>
 
 <details>
-<summary><b>Does it work on macOS?</b></summary>
+<summary><b>Does it work on Windows and macOS?</b></summary>
 
-It is untested. It needs GNU sed (`brew install gnu-sed`); without it you get claude-statusbar's normal bar.
+Installing, the bar and undo are tested on both, on GitHub's machines. A live Claude Code window has not been
+tried on either, so please [open an issue](https://github.com/bharathselvas/claude-statusbar-quiet/issues) if
+something looks off. macOS needs GNU sed (`brew install gnu-sed`).
+</details>
+
+<details>
+<summary><b>I see an empty box instead of <code>⑂</code>.</b></summary>
+
+Your font does not have that symbol. In `~/.claude/claude_statusbar_quiet.sh`, find the line `s/⎇/⑂/'` near the
+end and change its `⑂` to `⎇`, or any symbol you like. Running the installer again brings the `⑂` back.
 </details>
 
 <details>
@@ -239,17 +335,26 @@ data Claude Code sends. None of claude-statusbar's files are changed.
 
 ```bash
 bash test/run.sh        # the look, on saved output
-bash test/install.sh    # the installer, in a throwaway folder
+bash test/install.sh    # the installer with stand-ins, in a throwaway folder
+bash test/e2e.sh        # a real install, bar and undo, in a throwaway folder
 ```
 
-Both need Linux and `jq`, and `run.sh` also needs `python3`. Neither needs claude-statusbar. The files in
-`test/samples/` are real output from claude-statusbar 3.57.1 for a made-up project.
+They need `jq` and `perl`, `run.sh` also needs `python`, and macOS needs GNU sed. Only `e2e.sh` uses the network
+and installs claude-statusbar. GitHub runs them on Linux, macOS and Windows on every push (`install.sh` on Linux
+and macOS only). The `.raw` files in `test/samples/` are real output from claude-statusbar 3.57.1 for a made-up
+project.
 
 ## Credit
 
 [claude-statusbar](https://github.com/leeguooooo/claude-code-usage-bar): MIT License, Copyright (c) 2024
 leeguooooo ([licence](https://github.com/leeguooooo/claude-code-usage-bar/blob/main/LICENSE)). Built by
 郭立 (Guo Li). The samples in `test/samples/` are its output.
+
+## Contributors
+
+- [bharathselvas](https://github.com/bharathselvas): made and maintains this look.
+- [Claude](https://claude.com/claude-code), Anthropic's AI, through Claude Code: helped write the code, the tests
+  and this README.
 
 ## Licence
 

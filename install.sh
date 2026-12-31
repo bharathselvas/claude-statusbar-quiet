@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs claude-statusbar-quiet, or removes it with --uninstall.
 #
-#   curl -fsSL https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main/install.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main/install.sh | bash -s -- --uninstall
+#   curl -fsSL https://github.com/bharathselvas/claude-statusbar-quiet/releases/latest/download/install.sh | bash
+#   curl -fsSL https://github.com/bharathselvas/claude-statusbar-quiet/releases/latest/download/install.sh | bash -s -- --uninstall
 #
 # claude-statusbar, which does the real work, is by 郭立 (Guo Li, leeguooooo):
 #   https://github.com/leeguooooo/claude-code-usage-bar
@@ -16,13 +16,20 @@
 set -euo pipefail
 
 VERSION=3.57.1
-REPO=https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main
+# The script comes from the tag of this release, never from a branch.
+REPO=https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/v1.0.0
+INSTALLER=https://github.com/bharathselvas/claude-statusbar-quiet/releases/latest/download/install.sh
 SCRIPT=claude_statusbar_quiet.sh
 # Where this file is, or empty when it is piped into bash. It has to be read
 # here: inside a function bash reports "bash" for a piped script.
 SELF=${BASH_SOURCE[0]-}
 
+# Git Bash on Windows.
+windows() { case $(uname -s) in MINGW* | MSYS* | CYGWIN*) return 0 ;; esac; return 1; }
+
 CLAUDE_DIR=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+# Claude Code needs forward slashes in the status line command.
+! windows || CLAUDE_DIR=${CLAUDE_DIR//\\//}
 USER_SETTINGS=$CLAUDE_DIR/settings.json
 TOOL_CONFIG=$HOME/.claude/claude-statusbar.json # the tool always uses this one
 BACKUP=$CLAUDE_DIR/claude-statusbar-quiet-backup
@@ -54,7 +61,8 @@ die() { printf 'claude-statusbar-quiet: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 how_to_get_jq() {
-  if have dnf; then echo 'sudo dnf install jq'
+  if windows; then echo 'winget install jqlang.jq   (then open a new Git Bash window)'
+  elif have dnf; then echo 'sudo dnf install jq'
   elif have apt-get; then echo 'sudo apt-get install jq'
   elif have pacman; then echo 'sudo pacman -S jq'
   elif have zypper; then echo 'sudo zypper install jq'
@@ -66,6 +74,9 @@ how_to_get_jq() {
 # Stops before anything is changed if the basics are not there.
 check() {
   have jq || die "jq is needed. Nothing was changed. Install it, then run this again: $(how_to_get_jq)"
+  # jq.exe ends lines with CR LF. This is defined after the test above, which
+  # would otherwise find the function instead of the program.
+  if windows; then jq() { command jq "$@" | tr -d '\r'; }; fi
   if [ -f "$USER_SETTINGS" ] && grep -q '[^[:space:]]' "$USER_SETTINGS"; then
     jq -es 'length == 1 and (.[0] | type) == "object"' "$USER_SETTINGS" >/dev/null 2>&1 ||
       die "$USER_SETTINGS is not a valid JSON object. Fix it, then run this again. Nothing was changed."
@@ -130,6 +141,9 @@ install_tool() {
   elif have pipx; then
     say "Installing $package with pipx..."
     pipx install "$package" || die "pipx could not install $package. $failed"
+  elif windows; then
+    # A Python environment has other folder names there, so uv or pipx only.
+    die "claude-statusbar is not installed, and there is no uv or pipx to install it with. Run: winget install astral-sh.uv   Then open a new Git Bash window and run this again. Nothing was changed."
   elif have python3; then
     say "Installing $package into $VENV..."
     python3 -m venv "$VENV" && "$VENV/bin/pip" install --quiet "$package" ||
@@ -182,11 +196,23 @@ backup() {
   if is_ours; then echo null; else settings_json | jq '.statusLine'; fi >"$BACKUP/statusline.json"
 }
 
+# Are our settings in place from an earlier run? "cs config reset" removes them.
+settings_in_place() {
+  { [ -f "$BACKUP/statusline.json" ] || is_ours; } &&
+    jq -e '.color_ok == "#d97757"' "$TOOL_CONFIG" >/dev/null 2>&1
+}
+
+# apply_settings <tool> <again>: when running again, the look and the warning
+# levels you chose since the first run are left alone. A choice that equals the
+# tool's default is not saved in its file, so these are skipped, not compared.
 apply_settings() {
-  local tool=$1 key value
+  local tool=$1 again=$2 key value
   # An old high warning level would make the tool refuse the new pair.
-  "$tool" config unset warning_threshold >/dev/null 2>&1 || true
+  [ "$again" = yes ] || "$tool" config unset warning_threshold >/dev/null 2>&1 || true
   while read -r key value; do
+    case $again:$key in
+      yes:style | yes:critical_threshold | yes:warning_threshold) continue ;;
+    esac
     "$tool" config set "$key" "$value" >/dev/null </dev/null ||
       say "Note: your claude-statusbar did not accept $key, so the look may differ."
   done <<<"$SETTINGS"
@@ -210,7 +236,7 @@ restore_settings() {
 }
 
 do_install() {
-  local tool version line
+  local tool version line again=no
   check
   get_script
   if ! tool=$(find_tool); then
@@ -224,8 +250,9 @@ do_install() {
     *) say "Note: you have ${version:-an unknown version}; this look was tested with claude-statusbar $VERSION." ;;
   esac
 
+  ! settings_in_place || again=yes # read before backup() creates its files
   backup
-  apply_settings "$tool"
+  apply_settings "$tool" $again
   mkdir -p "$CLAUDE_DIR"
   cp "$TMP/$SCRIPT" "$DEST"
   if [ "$CLAUDE_DIR" = "$HOME/.claude" ]; then
@@ -243,7 +270,7 @@ do_install() {
   say "  backup   $BACKUP/"
   say "It shows up within a few seconds. If it does not, restart Claude Code."
   say "Change the look:  ${tool##*/} theme"
-  say "Undo:  curl -fsSL $REPO/install.sh | bash -s -- --uninstall"
+  say "Undo:  curl -fsSL $INSTALLER | bash -s -- --uninstall"
   if ! have claude-statusbar && ! have cstatus && [ ! -x "$HOME/.local/bin/cs" ]; then
     say "Note: add ${tool%/*} to your PATH, or the bar stays empty."
   fi
@@ -289,7 +316,9 @@ uninstall() {
       */uv/tools/*) say "  uv tool uninstall claude-statusbar" ;;
       */pipx/*) say "  pipx uninstall claude-statusbar" ;;
       */claude-statusbar-quiet/venv/*) say "  rm -r ${VENV%/venv}; rm ~/.local/bin/{cs,cstatus,claude-statusbar}" ;;
-      *) say "  see https://github.com/leeguooooo/claude-code-usage-bar" ;;
+      *)
+        if windows; then say "  uv tool uninstall claude-statusbar   (or: pipx uninstall claude-statusbar)"
+        else say "  see https://github.com/leeguooooo/claude-code-usage-bar"; fi ;;
     esac
   fi
 }

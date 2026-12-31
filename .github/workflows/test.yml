@@ -1,0 +1,46 @@
+name: tests
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: GNU sed
+        if: runner.os == 'macOS'
+        run: brew install gnu-sed
+      - name: Versions
+        run: |
+          bash --version | head -1
+          jq --version
+          pipx --version
+          command -v uv || echo 'uv: not here'
+      - name: The look, on saved output
+        run: bash test/run.sh
+      - name: The installer, with stand-ins
+        if: runner.os != 'Windows'
+        run: bash test/install.sh
+      - name: A real install, the bar, and undo
+        run: bash test/e2e.sh
+      # The installer prefers uv, and the README tells Windows users to get it.
+      - name: A real install with uv
+        run: |
+          pipx install uv
+          bash test/e2e.sh
+      # The README tells PowerShell users to start Git Bash this way.
+      - name: The same, started from PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '& "C:\Program Files\Git\bin\bash.exe" -lc "cd ''$env:GITHUB_WORKSPACE'' && bash test/e2e.sh"'
