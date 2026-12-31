@@ -1,0 +1,3 @@
+# Scripts and test samples need Linux line endings, also in a clone on Windows.
+* text=auto eol=lf
+*.png binary

@@ -39,13 +39,20 @@ esac
       else $size * .used_percentage / 100 end
     | "\(short // floor)/\($size | short)")
   ' <<<"$input" 2>/dev/null)
+# jq.exe on Windows ends each line with a carriage return.
+effort=${effort%$'\r'} tokens=${tokens%$'\r'}
 dot='\x1b[38;2;120;125;132m · ' grey='\x1b[38;2;150;155;165m'
 effort="${effort:+$dot$grey$effort}"
 # Aurora: swap its separate "ctx 15% · 1M" for the same tokens as classic.
 aurora="${tokens:+s#   \x1b\[38;2;75;80;88m│\x1b\[0m   \x1b\[38;2;[0-9;]+mctx (\x1b\[38;2;[0-9;]+m)[0-9]+%\x1b\[0m(\x1b\[38;2;[0-9;]+m·\x1b\[38;2;[0-9;]+m[0-9.]+[kM])?#$dot\1$tokens#}"
 printf '%s' "$input" | "$cs" render | LC_ALL=C "$sed" -E '
+# Windows: drop the carriage return at the end of each line.
+s/\r$//
 # Remove the worktree note, the holiday notice and other emoji.
 s/^\x1b\[2m\x1b\[[0-9;]*mworktree \([^)]*\)\x1b\[0m //
+# Inside a linked worktree the tool leads with "name (🌳N)". Take that off the
+# front, and keep its colour at the end of the line for the last rules.
+s/^(\x1b\[38;2;[0-9;]+m)[^\x1b]+ \(🌳[0-9]+\)\x1b\[0m( |(\x1b\[[0-9;]*m)*  ·  (\x1b\[0m)?)(.*)$/\5\x03\1/
 s/ \(🌳[0-9]+\)//
 s/( |\x1b\[[0-9;]*m)*(\||│)( |\x1b\[[0-9;]*m)*🎁[^\x1b]*//
 /^(\x1b\[[0-9;]*m)*🎁/d
@@ -88,6 +95,8 @@ s/ \| /   \x1b[38;2;75;80;88m│   /g
   s/ ?\x1b\[38;2;[0-9;]+m●\x1b\[0m//
   s/●(↑|↓)/\1/
 }
+# The session timer (show_duration) keeps its time and loses its icon.
+/⎇|no git/ s/⏱(\x1b\[0m)? //
 # Project line.
 /⤷/ {
   s/·/ · /g
@@ -114,4 +123,7 @@ s/ \| /   \x1b[38;2;75;80;88m│   /g
     s/(⎇\x1b\[0m (\x1b\]8;;[^\x07]*\x07)?)\x1b\[38;2;[0-9;]+m/\1\x1b[38;2;125;170;230m/
     s/\x01/\x1b[38;2;75;80;88m  ·  \x1b[0m/g
   }
-}'
+}
+# Worktree: "⤷ folder (worktree)". The branch already says which one.
+s/( (\x1b\[[0-9;]*m)* (\x1b\[[0-9;]*m)*⎇.*)\x03(.*)$/ \4(worktree)\x1b[0m\1/
+s/\x03.*$//'

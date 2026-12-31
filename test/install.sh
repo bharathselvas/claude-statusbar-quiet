@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs install.sh in a throwaway HOME, with stand-ins for claude-statusbar, uv,
 # pipx and curl. Changes nothing of yours and uses no network.
-# Needs Linux and jq.
+# Needs jq and perl. Runs on Linux and macOS.
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/.." && pwd); installer="$repo/install.sh"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 pass=0; fail=0; n=
@@ -10,7 +10,7 @@ ok(){ if eval "$2"; then pass=$((pass+1)); else fail=$((fail+1)); echo "  FAIL $
 # Only these real programs are visible to the installer, so nothing of yours
 # can be picked up by accident.
 mkdir "$work/sys" "$work/nojq"
-for p in bash sh env cat cp mv rm rmdir mkdir mktemp dirname readlink ln chmod stat grep sed jq; do
+for p in bash sh env cat cp mv rm rmdir mkdir mktemp dirname readlink ln chmod grep sed jq tr uname; do
   ln -s "$(command -v $p)" "$work/sys/$p"
   [ $p = jq ] || ln -s "$(command -v $p)" "$work/nojq/$p"
 done
@@ -129,6 +129,20 @@ inst; give "$S" '{"statusLine":{"type":"command","command":"new-bar"}}'
 ok 'succeeds'                 'inst --uninstall'
 ok 'yours is left alone'      '[ "$(jq -r .statusLine.command "$S")" = new-bar ]'
 
+fresh 'running it again keeps your look'
+inst
+# Choosing aurora, the default look, removes "style" from the file altogether.
+jq 'del(.style) | .warning_threshold="60"' "$C" > "$C.t" && mv "$C.t" "$C"; : > "$work/log"
+ok 'succeeds'                 'inst'
+ok 'look not forced back'     '! grep -q "^config set style" "$work/log"'
+ok 'warning level stays'      '[ "$(jq -r .warning_threshold "$C")" = 60 ]'
+ok 'the rest applied again'   'logged "config set show_version false"'
+
+fresh 'running it again after "cs config reset"'
+inst; echo '{}' > "$C"; : > "$work/log"
+ok 'succeeds'                 'inst'
+ok 'the whole look is back'   '[ "$(calls)" = "$WANT" ]'
+
 fresh 'set up by hand before'
 give "$S" "{\"statusLine\":$OURS}"
 inst
@@ -152,7 +166,7 @@ mkdir -p "$H/.claude"; ln -s "$work/dotfiles/settings.json" "$S"
 ok 'succeeds'                 'inst'
 ok 'still a symlink'          '[ -L "$S" ]'
 ok 'target updated'           'same "$(jq -c .statusLine "$work/dotfiles/settings.json")" "$OURS"'
-ok 'permissions kept'         '[ "$(stat -c %a "$work/dotfiles/settings.json")" = 600 ]'
+ok 'permissions kept'         '[ "$(ls -ln "$work/dotfiles/settings.json" | cut -c1-10)" = -rw------- ]'
 inst --uninstall
 ok 'symlink survives undo'    '[ -L "$S" ] && same "$(cat "$S")" "{\"model\":\"opus\"}"'
 
@@ -200,6 +214,36 @@ ok 'nothing changed'          'nothing_changed && [ ! -e "$S" ]'
 fresh 'CLAUDE_CONFIG_DIR'; extra=CLAUDE_CONFIG_DIR=$H/alt
 ok 'succeeds'                 'inst'
 ok 'uses that folder'         '[ "$(jq -r .statusLine.command "$H/alt/settings.json")" = "bash $H/alt/claude_statusbar_quiet.sh" ] && [ -f "$H/alt/claude_statusbar_quiet.sh" ] && [ ! -e "$S" ]'
+
+# Git Bash on Windows, faked by what "uname" says there.
+windows(){ printf '#!/bin/sh\necho MINGW64_NT-10.0-26100\n' | put "$work/bin/uname"; }
+CR=$'\r'
+
+fresh 'Windows: jq.exe ends lines with CR LF'; windows
+put "$work/bin/jq" <<EOF
+#!/usr/bin/env bash
+set -o pipefail
+"$(command -v jq)" "\$@" | "$(command -v perl)" -pe 's/\\n/\\r\\n/'
+EOF
+ok 'succeeds'                 'inst'
+ok 'settings.json has no CR'  '! grep -qF "$CR" "$S"'
+ok 'undo succeeds'            'inst --uninstall'
+ok 'status line key removed'  '[ "$(sl)" = null ]'
+ok 'background process stopped' 'logged "daemon stop"'
+
+fresh 'Windows: no jq'; windows; path="$work/bin:$work/nojq"
+ok 'stops'                    '! inst'
+ok 'gives the command'        'grep -q "winget install jqlang.jq" "$work/out"'
+
+fresh 'Windows: no uv or pipx'; windows; rm "$work/bin/claude-statusbar"; cp "$work/pkg" "$work/bin/python3"
+ok 'stops'                    '! inst'
+ok 'Python is not used'       '! grep -q ^python3 "$work/log"'
+ok 'says how to get uv'       'grep -q "winget install astral-sh.uv" "$work/out"'
+ok 'nothing changed'          'nothing_changed && [ ! -e "$S" ]'
+
+fresh 'Windows: CLAUDE_CONFIG_DIR with backslashes'; windows; extra="CLAUDE_CONFIG_DIR=$H\\alt"
+ok 'succeeds'                 'inst'
+ok 'forward slashes'          '[ "$(jq -r .statusLine.command "$H/alt/settings.json")" = "bash $H/alt/claude_statusbar_quiet.sh" ]'
 
 fresh 'unknown option'
 ok 'stops'                    '! inst --bogus'
