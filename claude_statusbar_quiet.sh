@@ -126,4 +126,6 @@ s/ \| /   \x1b[38;2;75;80;88m│   /g
 }
 # Worktree: "⤷ folder (worktree)". The branch already says which one.
 s/( (\x1b\[[0-9;]*m)* (\x1b\[[0-9;]*m)*⎇.*)\x03(.*)$/ \4(worktree)\x1b[0m\1/
-s/\x03.*$//'
+s/\x03.*$//
+# A fork in place of the branch symbol.
+s/⎇/⑂/'

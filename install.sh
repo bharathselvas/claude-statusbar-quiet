@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs claude-statusbar-quiet, or removes it with --uninstall.
 #
-#   curl -fsSL https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main/install.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main/install.sh | bash -s -- --uninstall
+#   curl -fsSL https://github.com/bharathselvas/claude-statusbar-quiet/releases/latest/download/install.sh | bash
+#   curl -fsSL https://github.com/bharathselvas/claude-statusbar-quiet/releases/latest/download/install.sh | bash -s -- --uninstall
 #
 # claude-statusbar, which does the real work, is by 郭立 (Guo Li, leeguooooo):
 #   https://github.com/leeguooooo/claude-code-usage-bar
@@ -16,7 +16,9 @@
 set -euo pipefail
 
 VERSION=3.57.1
-REPO=https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main
+# The script comes from the tag of this release, never from a branch.
+REPO=https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/v1.0.0
+INSTALLER=https://github.com/bharathselvas/claude-statusbar-quiet/releases/latest/download/install.sh
 SCRIPT=claude_statusbar_quiet.sh
 # Where this file is, or empty when it is piped into bash. It has to be read
 # here: inside a function bash reports "bash" for a piped script.
@@ -268,7 +270,7 @@ do_install() {
   say "  backup   $BACKUP/"
   say "It shows up within a few seconds. If it does not, restart Claude Code."
   say "Change the look:  ${tool##*/} theme"
-  say "Undo:  curl -fsSL $REPO/install.sh | bash -s -- --uninstall"
+  say "Undo:  curl -fsSL $INSTALLER | bash -s -- --uninstall"
   if ! have claude-statusbar && ! have cstatus && [ ! -x "$HOME/.local/bin/cs" ]; then
     say "Note: add ${tool%/*} to your PATH, or the bar stays empty."
   fi

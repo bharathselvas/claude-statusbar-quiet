@@ -20,7 +20,7 @@ text(){ sed 's/\x1b\]8;;[^\x07]*\x07//g; s/\x1b\[[0-9;]*m//g'; }
 ok(){ if eval "$2"; then pass=$((pass+1)); else fail=$((fail+1)); echo "  FAIL $n: $1"; fi; }
 white='38;2;238;235;224'; blue='38;2;125;170;230'; green='38;2;120;190;130'; red='38;2;232;116;116'
 
-n=setup; ok 'the emoji check works' 'emoji <<<"a ⏱ b" && emoji <<<"🎁" && ! emoji <<<"5h ■ │ ⤷ ⎇"'
+n=setup; ok 'the emoji check works' 'emoji <<<"a ⏱ b" && emoji <<<"🎁" && ! emoji <<<"5h ■ │ ⤷ ⎇ ⑂"'
 
 # Every look, inside a git project.
 for n in classic aurora-block aurora-thin; do
@@ -31,7 +31,7 @@ for n in classic aurora-block aurora-thin; do
   ok 'times spaced'           '! grep -qE "[0-9]d[0-9]|[0-9]h[0-9]" <<<"$a"'
   ok 'three-space separator'  '[[ "$a" == *"   │   "* ]]'
   ok 'model white'            'grep -qF "${white}mSonnet" <<<"$l1"'
-  ok 'folder then branch'     '[[ "$b" == "⤷ demo-app  ⎇ main"* ]]'
+  ok 'folder then branch'     '[[ "$b" == "⤷ demo-app  ⑂ main"* ]]'
   ok 'project white'          'grep -qF "${white}mdemo-app" <<<"$l2"'
   ok 'branch blue'            'grep -qF "${blue}mmain" <<<"$l2"'
   ok 'added green'            'grep -qE "${green}m\+[0-9]" <<<"$l2"'
@@ -42,7 +42,7 @@ done
 for n in classic-options aurora-block-options aurora-thin-options; do
   out=$(run "$t/$n.raw"); a=$(sed -n 1p <<<"$out" | text); b=$(sed -n 2p <<<"$out" | text)
   ok "cost on the limits line (got $a)"   '[[ "$a" == *"   │   \$ 1.23"* ]]'
-  ok "arrows and plain timer (got $b)"    '[ "$b" = "⤷ demo-app  ⎇ main ↑2↓1  ·  +128 -37  ·  12m" ]'
+  ok "arrows and plain timer (got $b)"    '[ "$b" = "⤷ demo-app  ⑂ main ↑2↓1  ·  +128 -37  ·  12m" ]'
   ok 'no emoji'                           '! emoji <<<"$out"'
 done
 
@@ -66,16 +66,16 @@ for n in classic aurora-block aurora-thin; do
   ok "no dot (got $b)" '[ "$b" = "$clean" ]'
 done
 n=classic-ahead; b=$(add_after_branch classic "$(flag ●) $(flag ↑2)")
-ok "arrow without dot (got $b)" '[[ "$b" == "⤷ demo-app  ⎇ main ↑2"* && "$b" != *●* ]]'
+ok "arrow without dot (got $b)" '[[ "$b" == "⤷ demo-app  ⑂ main ↑2"* && "$b" != *●* ]]'
 n=aurora-ahead; b=$(add_after_branch aurora-block " $(flag ●↑2)")
-ok "arrow without dot (got $b)" '[[ "$b" == "⤷ demo-app  ⎇ main ↑2  ·  "* ]]'
+ok "arrow without dot (got $b)" '[[ "$b" == "⤷ demo-app  ⑂ main ↑2  ·  "* ]]'
 n=aurora-behind; b=$(add_after_branch aurora-thin " $(flag ●↓1)")
-ok "arrow without dot (got $b)" '[[ "$b" == "⤷ demo-app  ⎇ main ↓1  ·  "* ]]'
+ok "arrow without dot (got $b)" '[[ "$b" == "⤷ demo-app  ⑂ main ↓1  ·  "* ]]'
 
 # Aurora project line: a linked worktree, no lines changed.
 n=aurora-extra
 sed -E "2 s/^/${E}[38;2;150;140;200mfix-login (🌳3)${E}[0m${E}[38;2;75;80;88m  ·  ${E}[0m/" "$t/aurora-block.raw" > "$work/wt.raw"
-b=$(run "$work/wt.raw" | sed -n 2p | text); ok "worktree (got $b)" '[[ "$b" == "⤷ demo-app (worktree)  ⎇ main  ·  "* ]]'
+b=$(run "$work/wt.raw" | sed -n 2p | text); ok "worktree (got $b)" '[[ "$b" == "⤷ demo-app (worktree)  ⑂ main  ·  "* ]]'
 sed -E '2 s/(no git\x1b\[0m).*/\1/' "$t/aurora-block-plain.raw" > "$work/quiet.raw"
 b=$(run "$work/quiet.raw" | sed -n 2p | text); ok "no lines changed (got $b)" '[ "$b" = "⤷ plainfolder (no git)" ]'
 
@@ -83,7 +83,7 @@ b=$(run "$work/quiet.raw" | sed -n 2p | text); ok "no lines changed (got $b)" '[
 # main folder says nothing: the classic samples above carry "worktree (0)".
 for n in classic-worktree aurora-block-worktree; do
   l2=$(run "$t/$n.raw" | sed -n 2p); b=$(text <<<"$l2")
-  ok "after the folder (got $b)" '[ "$b" = "⤷ demo-app (worktree)  ⎇ fix-login  ·  +128 -37" ]'
+  ok "after the folder (got $b)" '[ "$b" = "⤷ demo-app (worktree)  ⑂ fix-login  ·  +128 -37" ]'
   ok 'in a colour of its own'    'grep -qE "38;2;1(68;152;226|46;139;183)m\(worktree\)" <<<"$l2"'
   ok 'folder white'              'grep -qF "${white}mdemo-app" <<<"$l2"'
   ok 'branch blue'               'grep -qF "${blue}mfix-login" <<<"$l2"'

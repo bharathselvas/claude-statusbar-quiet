@@ -66,7 +66,7 @@ for look in classic aurora-block aurora-thin; do
   ok "$look: no emoji"              '! emoji <<<"$out"'
   ok "$look: limits"                '[[ "$plain" == "5h  "*"14%"*"7d  "*"16%"* ]]'
   ok "$look: model, effort, tokens" '[[ "$plain" == *"Sonnet 5.6 · high · 128.4k / 1.0M"* ]]'
-  ok "$look: folder and branch"     '[[ "$plain" == *"⤷ demo-app  ⎇ main"* ]]'
+  ok "$look: folder and branch"     '[[ "$plain" == *"⤷ demo-app  ⑂ main"* ]]'
 done
 
 # Running the installer again (an update) keeps the look you chose.

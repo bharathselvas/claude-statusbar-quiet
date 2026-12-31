@@ -34,6 +34,11 @@ jobs:
         run: bash test/install.sh
       - name: A real install, the bar, and undo
         run: bash test/e2e.sh
+      # The installer prefers uv, and the README tells Windows users to get it.
+      - name: A real install with uv
+        run: |
+          pipx install uv
+          bash test/e2e.sh
       # The README tells PowerShell users to start Git Bash this way.
       - name: The same, started from PowerShell
         if: runner.os == 'Windows'

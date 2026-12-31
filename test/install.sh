@@ -88,7 +88,7 @@ ok 'script copied'            'cmp -s "$D" "$repo/claude_statusbar_quiet.sh"'
 ok 'status line set'          'same "$(sl)" "$OURS"'
 ok 'settings, in order'       '[ "$(calls)" = "$WANT" ]'
 ok 'clone needs no download'  '! grep -q ^curl "$work/log"'
-ok 'says how to undo'         'grep -q -- --uninstall "$work/out"'
+ok 'says how to undo'         'grep -qF "releases/latest/download/install.sh | bash -s -- --uninstall" "$work/out"'
 
 fresh 'uninstall with no earlier status line'
 inst
@@ -204,7 +204,7 @@ ok 'says which was tested'    'grep -q 3.60.0 "$work/out" && grep -q 3.57.1 "$wo
 
 fresh 'curl | bash'
 ok 'succeeds'                 'piped'
-ok 'downloads the script'     'cmp -s "$D" "$repo/claude_statusbar_quiet.sh" && grep -q "raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main/claude_statusbar_quiet.sh" "$work/log"'
+ok 'downloads the script'     'cmp -s "$D" "$repo/claude_statusbar_quiet.sh" && grep -q "raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/v1.0.0/claude_statusbar_quiet.sh" "$work/log"'
 ok 'undo works piped'         'piped --uninstall && [ ! -e "$D" ]'
 
 fresh 'download fails'; extra=CURL_FAILS=1
