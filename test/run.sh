@@ -40,10 +40,25 @@ for n in classic-plain aurora-block-plain aurora-thin-plain; do
   ok 'removed red'          'grep -qP "$red""m-[0-9]" <<<"$l2"'
 done
 
-# Aurora project line: unsaved changes, a linked worktree, no lines changed.
-E=$'\x1b'; n=aurora-extra
-sed -E "2 s/(main${E}\[0m(${E}\]8;;\x07)?)/\1 ${E}[38;2;1;2;3m●↑2${E}[0m/" "$t/aurora-block.raw" > "$work/dirty.raw"
-b=$(run "$work/dirty.raw" | sed -n 2p | text); ok 'flags stay with branch' '[[ "$b" == "⤷ demo-app  ⎇ main ●↑2  ·  "* ]]'
+# The dot for uncommitted changes is dropped; ahead and behind arrows stay.
+E=$'\x1b'; flag(){ printf '%s[38;2;223;88;73m%s%s[0m' "$E" "$1" "$E"; }
+# add_after_branch <sample> <text>: line 2 of the sample as the tool would print it.
+add_after_branch(){ sed -E "2 s/(main${E}\[0m(${E}\]8;;\x07)?)/\1$2/" "$t/$1.raw" > "$work/flags.raw"; run "$work/flags.raw" | sed -n 2p | text; }
+for n in classic aurora-block aurora-thin; do
+  sp=' '; [ $n = classic ] && sp=
+  clean=$(run "$t/$n.raw" | sed -n 2p | text)
+  b=$(add_after_branch $n "$sp$(flag ●)")
+  ok "no dot (got $b)" '[ "$b" = "$clean" ]'
+done
+n=classic-ahead; b=$(add_after_branch classic "$(flag ●) $(flag ↑2)")
+ok "arrow without dot (got $b)" '[[ "$b" == "⤷ demo-app  ⎇ main ↑2"* && "$b" != *●* ]]'
+n=aurora-ahead; b=$(add_after_branch aurora-block " $(flag ●↑2)")
+ok "arrow without dot (got $b)" '[[ "$b" == "⤷ demo-app  ⎇ main ↑2  ·  "* ]]'
+n=aurora-behind; b=$(add_after_branch aurora-thin " $(flag ●↓1)")
+ok "arrow without dot (got $b)" '[[ "$b" == "⤷ demo-app  ⎇ main ↓1  ·  "* ]]'
+
+# Aurora project line: a linked worktree, no lines changed.
+n=aurora-extra
 sed -E "2 s/^/${E}[38;2;150;140;200mfix-login (🌳3)${E}[0m${E}[38;2;75;80;88m  ·  ${E}[0m/" "$t/aurora-block.raw" > "$work/wt.raw"
 b=$(run "$work/wt.raw" | sed -n 2p | text); ok 'worktree name leads' '[[ "$b" == "fix-login  ·  ⤷ demo-app  ⎇ main  ·  "* ]]'
 sed -E '2 s/(no git\x1b\[0m).*/\1/' "$t/aurora-block-plain.raw" > "$work/quiet.raw"

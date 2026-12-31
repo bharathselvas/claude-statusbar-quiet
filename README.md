@@ -26,8 +26,25 @@ context tokens and git branch, spaced out and in a few quiet colours.<br>
 > **郭立 (Guo Li, [leeguooooo](https://github.com/leeguooooo))**. This repo only changes how its output looks,
 > and needs it installed. It is not endorsed by the author. If you find this useful, please star the original.
 
-**Jump to:** [Install](#install) · [Before and after](#before-and-after) · [Three looks](#three-looks) ·
+**Jump to:** [Three looks](#three-looks) · [Install](#install) · [Before and after](#before-and-after) ·
 [What it shows](#what-it-shows) · [Undo](#undo) · [FAQ](#faq)
+
+## Three looks
+
+All three come with it. Run `cs theme` to switch. The preview inside that picker shows the tool's own look;
+the bar in Claude Code shows this one.
+
+**Classic**
+
+<img src="docs/screenshots/classic.png" alt="Classic look, with bracketed bars" width="900">
+
+**Aurora blocks**
+
+<img src="docs/screenshots/aurora-blocks.png" alt="Aurora look with block bars" width="900">
+
+**Aurora thin**
+
+<img src="docs/screenshots/aurora-thin.png" alt="Aurora look with thin line bars" width="900">
 
 ## Install
 
@@ -71,24 +88,12 @@ With claude-statusbar-quiet:
 <img src="docs/screenshots/classic.png" alt="The same data in the quiet look" width="900">
 
 - Removes emoji, the holiday usage notice and the worktree note on the main checkout.
+- Removes the dot that marks uncommitted changes. The ahead and behind arrows stay.
 - Turns off some extras: the usage forecast, cache countdown, version number, per-model limits and to-do count.
 - Adds space, and uses `│` between parts.
 - Fills the used part of each bar with one flat colour. It still turns red as a limit gets close.
 - Shows `model · effort · used / total`.
 - Puts the folder before the branch on the second line, inside and outside git.
-
-## Three looks
-
-Run `cs theme` to switch. The preview inside that picker shows the tool's own look; the bar in Claude Code
-shows this one.
-
-**Classic** is the one above. **Aurora blocks:**
-
-<img src="docs/screenshots/aurora-blocks.png" alt="Quiet look with block bars" width="900">
-
-**Aurora thin:**
-
-<img src="docs/screenshots/aurora-thin.png" alt="Quiet look with thin line bars" width="900">
 
 ## What it shows
 
@@ -98,7 +103,7 @@ shows this one.
 | `7d` | `18%  4d 08h` | The same for your weekly limit |
 | Model | `Sonnet 5.6 · high` | The model and its effort level |
 | Context | `20.8k / 1.0M` | Token usage out of the context window |
-| Project | `demo-app  ⎇ main` | Folder and git branch. A dot means uncommitted changes |
+| Project | `demo-app  ⎇ main` | Folder and git branch |
 | Lines | `+6 -1` | Lines added and removed in this session |
 
 ## Undo

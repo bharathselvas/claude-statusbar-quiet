@@ -83,6 +83,11 @@ s/ \| /   \x1b[38;2;75;80;88m│   /g
   s/([0-9]+h)([0-9]+m)/\1 \2/g
   s/([0-9.]+[kM]?)\/([0-9.]+[kM])/\1 \/ \2/
 }
+# Drop the dot for uncommitted changes; the ahead and behind arrows stay.
+/⎇/ {
+  s/ ?\x1b\[38;2;[0-9;]+m●\x1b\[0m//
+  s/●(↑|↓)/\1/
+}
 # Project line.
 /⤷/ {
   s/·/ · /g
