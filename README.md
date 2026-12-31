@@ -39,9 +39,12 @@ Paste this into Claude Code:
 
 ```text
 Install claude-statusbar-quiet for me.
-1. Download https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main/install.sh, read it, and tell me briefly what it will change.
-2. When I say yes, run it with bash. If something is missing, give me the exact command to install it.
-3. Check that ~/.claude/settings.json is still valid JSON and its statusLine runs claude_statusbar_quiet.sh.
+1. Download the installer, read it, and tell me briefly what it will change:
+   https://raw.githubusercontent.com/bharathselvas/claude-statusbar-quiet/main/install.sh
+2. When I say yes, run it with bash. If something is missing, give me the exact
+   command to install it.
+3. Check that ~/.claude/settings.json is still valid JSON and its statusLine runs
+   claude_statusbar_quiet.sh.
 ```
 
 ### Option 2: one command
